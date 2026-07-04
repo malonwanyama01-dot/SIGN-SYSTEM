@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Punch — Worker Sign In</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14161a;
+    --panel:#1c1f26;
+    --panel-2:#22262f;
+    --border:rgba(255,255,255,0.08);
+    --border-strong:rgba(255,255,255,0.14);
+    --text:#edeae3;
+    --muted:#8b909b;
+    --amber:#f0a93a;
+    --amber-dim:#7a5a22;
+    --green:#4cae7d;
+    --red:#e2574c;
+    --mono:'IBM Plex Mono', monospace;
+    --sans:'Inter', sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(240,169,58,0.06), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(76,174,125,0.05), transparent 45%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    -webkit-font-smoothing:antialiased;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:18px 28px;
+    border-bottom:1px solid var(--border);
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:var(--mono);
+    font-weight:600;
+    letter-spacing:0.5px;
+    color:var(--amber);
+    font-size:15px;
+    text-transform:uppercase;
+  }
+  .brand .dot{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--green);
+    box-shadow:0 0 8px var(--green);
+  }
+  .nav-btn{
+    background:transparent;
+    border:1px solid var(--border-strong);
+    color:var(--muted);
+    font-family:var(--sans);
+    font-size:13px;
+    font-weight:600;
+    padding:8px 16px;
+    border-radius:6px;
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  .nav-btn:hover{ color:var(--text); border-color:var(--amber); }
+  .nav-btn:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+
+  /* ---------- main layout ---------- */
+  main{ flex:1; display:flex; flex-direction:column; align-items:center; padding:36px 20px 60px; }
+  .hidden{ display:none !important; }
+
+  /* ---------- clock display ---------- */
+  .clock-wrap{ text-align:center; margin-bottom:34px; }
+  .clock-time{
+    font-family:var(--mono);
+    font-weight:700;
+    font-size:clamp(48px, 9vw, 88px);
+    letter-spacing:2px;
+    line-height:1;
+    color:var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .clock-time .colon{ color:var(--amber); animation:blink 2s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0.25; } }
+  .clock-date{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--muted);
+    letter-spacing:2px;
+    text-transform:uppercase;
+    margin-top:8px;
+  }
+
+  /* ---------- kiosk card ---------- */
+  .kiosk-card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    width:100%;
+    max-width:380px;
+    padding:28px;
+    box-shadow:0 20px 50px rgba(0,0,0,0.35);
+  }
+  .kiosk-label{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--muted);
+    text-align:center;
+    margin-bottom:16px;
+  }
+  .pin-dots{
+    display:flex;
+    justify-content:center;
+    gap:14px;
+    margin-bottom:22px;
+    min-height:16px;
+  }
+  .pin-dot{
+    width:14px;height:14px;border-radius:50%;
+    border:2px solid var(--border-strong);
+    transition:all .12s ease;
+  }
+  .pin-dot.filled{ background:var(--amber); border-color:var(--amber); }
+  .pin-dot.shake{ animation:shakeDot .4s ease; }
+  @keyframes shakeDot{
+    0%,100%{ transform:translateX(0); }
+    25%{ transform:translateX(-4px); }
+    75%{ transform:translateX(4px); }
+  }
+
+  .keypad{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:10px;
+  }
+  .key{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    font-family:var(--mono);
+    font-size:20px;
+    font-weight:600;
+    padding:16px 0;
+    border-radius:10px;
+    cursor:pointer;
+    transition:all .1s ease;
+    user-select:none;
+  }
+  .key:hover{ border-color:var(--amber); }
+  .key:active{ transform:scale(0.94); background:var(--amber-dim); }
+  .key:focus-visible{ outline:2px solid var(--amber); outline-offset:2px; }
+  .key.wide{ font-family:var(--sans); font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+
+  .kiosk-msg{
+    text-align:center;
+    font-size:13px;
+    color:var(--red);
+    margin-top:14px;
+    min-height:18px;
+    font-weight:600;
+  }
+
+  /* ---------- stamp overlay ---------- */
+  .stamp-overlay{
+    position:fixed; inset:0;
+    background:rgba(10,11,13,0.72);
+    display:flex; align-items:center; justify-content:center;
+    z-index:50;
+  }
+  .stamp-card{
+    background:var(--panel);
+    border:2px solid var(--border-strong);
+    border-radius:16px;
+    padding:44px 52px;
+    text-align:center;
+    transform:rotate(-3deg) scale(0.7);
+    opacity:0;
+    animation:stampIn .35s cubic-bezier(.2,1.6,.4,1) forwards;
+  }
+  @keyframes stampIn{
+    0%{ transform:rotate(-8deg) scale(0.6); opacity:0; }
+    60%{ transform:rotate(2deg) scale(1.06); opacity:1; }
+    100%{ transform:rotate(-2deg) scale(1); opacity:1; }
+  }
+  .stamp-status{
+    font-family:var(--mono);
+    font-weight:700;
+    font-size:30px;
+    letter-spacing:3px;
+    text-transform:uppercase;
+    border:4px solid currentColor;
+    display:inline-block;
+    padding:10px 22px;
+    border-radius:10px;
+    margin-bottom:18px;
+  }
+  .stamp-status.in{ color:var(--green); }
+  .stamp-status.out{ color:var(--red); }
+  .stamp-name{ font-size:22px; font-weight:800; margin-bottom:4px; }
+  .stamp-time{ font-family:var(--mono); color:var(--muted); font-size:14px; }
+
+  /* ---------- admin view ---------- */
+  .admin-wrap{ width:100%; max-width:960px; }
+  .admin-lock{
+    max-width:340px; margin:60px auto 0;
+    background:var(--panel); border:1px solid var(--border);
+    border-radius:14px; padding:28px; text-align:center;
+  }
+  .admin-lock input{
+    width:100%; margin-top:16px; padding:12px 14px;
+    background:var(--panel-2); border:1px solid var(--border-strong);
+    border-radius:8px; color:var(--text); font-family:var(--mono);
+    font-size:16px; letter-spacing:4px; text-align:center;
+  }
+  .admin-lock input:focus{ outline:2px solid var(--amber); border-color:var(--amber); }
+  .btn{
+    background:var(--amber); color:#1a1a1a; border:none;
+    font-weight:700; font-size:14px; padding:11px 20px;
+    border-radius:8px; cursor:pointer; transition:transform .1s ease, filter .1s ease;
+    font-family:var(--sans);
+  }
+  .btn:hover{ filter:brightness(1.08); }
+  .btn:active{ transform:scale(0.97); }
+  .btn:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
+  .btn.secondary{ background:transparent; border:1px solid var(--border-strong); color:var(--text); }
+  .btn.danger{ background:var(--red); color:#fff; }
+  .btn.small{ padding:7px 12px; font-size:12px; }
+
+  .section-title{
+    font-family:var(--mono); text-transform:uppercase; letter-spacing:2px;
+    font-size:12px; color:var(--muted); margin:30px 0 12px;
+  }
+  .grid-2{ display:grid; grid-template-columns:1.1fr 1.6fr; gap:22px; }
+  @media (max-width:760px){ .grid-2{ grid-template-columns:1fr; } }
+
+  .card{ background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:20px; }
+
+  .status-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:11px 0; border-bottom:1px solid var(--border);
+    font-size:14px;
+  }
+  .status-row:last-child{ border-bottom:none; }
+  .status-badge{
+    font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:1px;
+    padding:3px 9px; border-radius:20px; text-transform:uppercase;
+  }
+  .status-badge.in{ background:rgba(76,174,125,0.15); color:var(--green); }
+  .status-badge.out{ background:rgba(255,255,255,0.06); color:var(--muted); }
+
+  .worker-add{ display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; }
+  .worker-add input{
+    flex:1; min-width:90px; background:var(--panel-2); border:1px solid var(--border-strong);
+    border-radius:7px; padding:9px 11px; color:var(--text); font-family:var(--sans); font-size:13px;
+  }
+  .worker-add input:focus{ outline:2px solid var(--amber); border-color:var(--amber); }
+
+  .worker-list-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 0; border-bottom:1px solid var(--border); font-size:14px;
+  }
+  .worker-list-row:last-child{ border-bottom:none; }
+  .worker-meta{ color:var(--muted); font-family:var(--mono); font-size:12px; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{
+    text-align:left; font-family:var(--mono); font-size:11px; text-transform:uppercase;
+    letter-spacing:1px; color:var(--muted); padding:9px 8px; border-bottom:1px solid var(--border-strong);
+  }
+  td{ padding:9px 8px; border-bottom:1px solid var(--border); }
+  tr:last-child td{ border-bottom:none; }
+  .type-in{ color:var(--green); font-weight:700; }
+  .type-out{ color:var(--red); font-weight:700; }
+
+  .toolbar{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+  .toolbar select, .toolbar input[type=date]{
+    background:var(--panel-2); border:1px solid var(--border-strong); color:var(--text);
+    border-radius:7px; padding:8px 10px; font-family:var(--sans); font-size:13px;
+  }
+  .empty-state{ color:var(--muted); font-size:13px; text-align:center; padding:26px 0; }
+  .table-scroll{ max-height:360px; overflow:auto; }
+
+  footer{ text-align:center; padding:18px; color:var(--muted); font-size:11px; font-family:var(--mono); letter-spacing:1px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="dot"></span> PUNCH</div>
+  <button class="nav-btn" id="navToggle">Admin</button>
+</div>
+
+<main>
+
+  <!-- ===================== KIOSK VIEW ===================== -->
+  <div id="kioskView">
+    <div class="clock-wrap">
+      <div class="clock-time" id="liveClock">00<span class="colon">:</span>00<span class="colon">:</span>00</div>
+      <div class="clock-date" id="liveDate">—</div>
+    </div>
+
+    <div class="kiosk-card">
+      <div class="kiosk-label">Enter your PIN to clock in / out</div>
+      <div class="pin-dots" id="pinDots"></div>
+      <div class="keypad" id="keypad">
+        <button class="key" data-k="1">1</button>
+        <button class="key" data-k="2">2</button>
+        <button class="key" data-k="3">3</button>
+        <button class="key" data-k="4">4</button>
+        <button class="key" data-k="5">5</button>
+        <button class="key" data-k="6">6</button>
+        <button class="key" data-k="7">7</button>
+        <button class="key" data-k="8">8</button>
+        <button class="key" data-k="9">9</button>
+        <button class="key wide" data-k="clear">Clear</button>
+        <button class="key" data-k="0">0</button>
+        <button class="key wide" data-k="back">⌫</button>
+      </div>
+      <div class="kiosk-msg" id="kioskMsg"></div>
+    </div>
+  </div>
+
+  <!-- ===================== ADMIN LOCK ===================== -->
+  <div id="adminLock" class="hidden">
+    <div class="admin-lock">
+      <div class="kiosk-label">Admin access</div>
+      <div style="font-size:13px;color:var(--muted)" id="adminLockHint">Enter admin PIN</div>
+      <input id="adminPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="••••">
+      <div style="margin-top:14px; display:flex; gap:8px; justify-content:center;">
+        <button class="btn" id="adminUnlockBtn">Unlock</button>
+        <button class="btn secondary" id="adminBackBtn">Back</button>
+      </div>
+      <div class="kiosk-msg" id="adminLockMsg"></div>
+    </div>
+  </div>
+
+  <!-- ===================== ADMIN VIEW ===================== -->
+  <div id="adminView" class="admin-wrap hidden">
+
+    <div class="section-title">Today — who's in</div>
+    <div class="card" id="todayCard"></div>
+
+    <div class="grid-2">
+      <div>
+        <div class="section-title">Workers</div>
+        <div class="card">
+          <div id="workerList"></div>
+          <div class="worker-add">
+            <input id="newWorkerName" type="text" placeholder="Name">
+            <input id="newWorkerPin" type="text" inputmode="numeric" maxlength="6" placeholder="PIN (4 digits)">
+            <button class="btn small" id="addWorkerBtn">Add</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">Time log</div>
+        <div class="card">
+          <div class="toolbar">
+            <select id="filterWorker"><option value="">All workers</option></select>
+            <input type="date" id="filterDate">
+            <button class="btn secondary small" id="clearFilterBtn">Clear filters</button>
+            <button class="btn small" id="exportBtn" style="margin-left:auto;">Export CSV</button>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Worker</th><th>Type</th><th>Date</th><th>Time</th></tr></thead>
+              <tbody id="logBody"></tbody>
+            </table>
+            <div id="logEmpty" class="empty-state hidden">No log entries match this filter.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<footer>PUNCH · runs entirely in this browser · data stored on this device only</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORE_KEY = "punch_v1";
+
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(STORE_KEY);
+      if(raw) return JSON.parse(raw);
+    }catch(e){}
+    return { workers: [], logs: [], adminPin: null };
+  }
+  function saveState(){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+  }
+
+  var state = loadState();
+
+  // ---------- live clock ----------
+  function pad(n){ return n<10 ? "0"+n : ""+n; }
+  function tick(){
+    var d = new Date();
+    document.getElementById("liveClock").innerHTML =
+      pad(d.getHours()) + '<span class="colon">:</span>' +
+      pad(d.getMinutes()) + '<span class="colon">:</span>' +
+      pad(d.getSeconds());
+    document.getElementById("liveDate").textContent =
+      d.toLocaleDateString(undefined, { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  // ---------- view switching ----------
+  var kioskView = document.getElementById("kioskView");
+  var adminLock = document.getElementById("adminLock");
+  var adminView = document.getElementById("adminView");
+  var navToggle = document.getElementById("navToggle");
+
+  function showKiosk(){
+    kioskView.classList.remove("hidden");
+    adminLock.classList.add("hidden");
+    adminView.classList.add("hidden");
+    navToggle.textContent = "Admin";
+    resetPin();
+  }
+  function showAdminLock(){
+    kioskView.classList.add("hidden");
+    adminView.classList.add("hidden");
+    adminLock.classList.remove("hidden");
+    document.getElementById("adminPinInput").value = "";
+    document.getElementById("adminLockMsg").textContent = "";
+    var hint = document.getElementById("adminLockHint");
+    hint.textContent = state.adminPin ? "Enter admin PIN" : "Set a new admin PIN (first time setup)";
+    document.getElementById("adminPinInput").focus();
+  }
+  function showAdmin(){
+    kioskView.classList.add("hidden");
+    adminLock.classList.add("hidden");
+    adminView.classList.remove("hidden");
+    navToggle.textContent = "Kiosk";
+    renderAdmin();
+  }
+
+  navToggle.addEventListener("click", function(){
+    if(adminView.classList.contains("hidden") && adminLock.classList.contains("hidden")){
+      showAdminLock();
+    } else {
+      showKiosk();
+    }
+  });
+  document.getElementById("adminBackBtn").addEventListener("click", showKiosk);
+  document.getElementById("adminUnlockBtn").addEventListener("click", tryAdminUnlock);
+  document.getElementById("adminPinInput").addEventListener("keydown", function(e){
+    if(e.key === "Enter") tryAdminUnlock();
+  });
+
+  function tryAdminUnlock(){
+    var val = document.getElementById("adminPinInput").value.trim();
+    if(!val){ return; }
+    if(!state.adminPin){
+      if(val.length < 4){
+        document.getElementById("adminLockMsg").textContent = "Use at least 4 digits.";
+        return;
+      }
+      state.adminPin = val;
+      saveState();
+      showAdmin();
+      return;
+    }
+    if(val === state.adminPin){
+      showAdmin();
+    } else {
+      document.getElementById("adminLockMsg").textContent = "Incorrect PIN.";
+      document.getElementById("adminPinInput").value = "";
+    }
+  }
+
+  // ---------- kiosk PIN pad ----------
+  var pinBuffer = "";
+  var pinDotsEl = document.getElementById("pinDots");
+  var kioskMsg = document.getElementById("kioskMsg");
+
+  function renderPinDots(){
+    var n = Math.max(pinBuffer.length, 4);
+    pinDotsEl.innerHTML = "";
+    for(var i=0;i<Math.max(4,pinBuffer.length);i++){
+      var dot = document.createElement("div");
+      dot.className = "pin-dot" + (i < pinBuffer.length ? " filled" : "");
+      pinDotsEl.appendChild(dot);
+    }
+  }
+  function resetPin(){
+    pinBuffer = "";
+    kioskMsg.textContent = "";
+    renderPinDots();
+  }
+  function shakePins(){
+    Array.prototype.forEach.call(pinDotsEl.children, function(d){ d.classList.add("shake"); });
+    setTimeout(function(){
+      Array.prototype.forEach.call(pinDotsEl.children, function(d){ d.classList.remove("shake"); });
+    }, 400);
+  }
+
+  document.getElementById("keypad").addEventListener("click", function(e){
+    var btn = e.target.closest(".key");
+    if(!btn) return;
+    var k = btn.getAttribute("data-k");
+    if(k === "clear"){ resetPin(); return; }
+    if(k === "back"){ pinBuffer = pinBuffer.slice(0,-1); renderPinDots(); return; }
+    if(pinBuffer.length >= 6) return;
+    pinBuffer += k;
+    renderPinDots();
+    if(pinBuffer.length >= 4){
+      // try match after a short debounce so a 4th, 5th or 6th digit PIN can still be typed
+      setTimeout(attemptMatch, 120);
+    }
+  });
+
+  function attemptMatch(){
+    var worker = state.workers.find(function(w){ return w.pin === pinBuffer; });
+    if(worker){
+      punch(worker);
+    } else if(pinBuffer.length >= 6){
+      kioskMsg.textContent = "PIN not recognized.";
+      shakePins();
+      setTimeout(resetPin, 500);
+    }
+  }
+
+  function lastStatusFor(workerId){
+    var logs = state.logs.filter(function(l){ return l.workerId === workerId; });
+    if(logs.length === 0) return "out";
+    return logs[logs.length-1].type;
+  }
+
+  function punch(worker){
+    var status = lastStatusFor(worker.id);
+    var newType = status === "in" ? "out" : "in";
+    var now = new Date();
+    state.logs.push({
+      workerId: worker.id,
+      type: newType,
+      ts: now.toISOString()
+    });
+    saveState();
+    showStamp(worker, newType, now);
+    resetPin();
+  }
+
+  function showStamp(worker, type, now){
+    var overlay = document.createElement("div");
+    overlay.className = "stamp-overlay";
+    overlay.innerHTML =
+      '<div class="stamp-card">' +
+        '<div class="stamp-status ' + type + '">' + (type === "in" ? "Clocked In" : "Clocked Out") + '</div>' +
+        '<div class="stamp-name">' + escapeHtml(worker.name) + '</div>' +
+        '<div class="stamp-time">' + now.toLocaleTimeString() + ' · ' + now.toLocaleDateString() + '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    overlay.addEventListener("click", function(){ overlay.remove(); });
+    setTimeout(function(){ if(overlay.parentNode) overlay.remove(); }, 1800);
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  // ---------- admin: workers ----------
+  function uid(){ return Math.random().toString(36).slice(2,9); }
+
+  document.getElementById("addWorkerBtn").addEventListener("click", function(){
+    var nameEl = document.getElementById("newWorkerName");
+    var pinEl = document.getElementById("newWorkerPin");
+    var name = nameEl.value.trim();
+    var pin = pinEl.value.trim();
+    if(!name || !pin){ alert("Enter both a name and a PIN."); return; }
+    if(!/^[0-9]{4,6}$/.test(pin)){ alert("PIN must be 4–6 digits."); return; }
+    if(state.workers.some(function(w){ return w.pin === pin; })){ alert("That PIN is already in use."); return; }
+    state.workers.push({ id: uid(), name: name, pin: pin });
+    saveState();
+    nameEl.value = ""; pinEl.value = "";
+    renderAdmin();
+  });
+
+  function removeWorker(id){
+    if(!confirm("Remove this worker? Their log history will be kept.")) return;
+    state.workers = state.workers.filter(function(w){ return w.id !== id; });
+    saveState();
+    renderAdmin();
+  }
+
+  // ---------- admin: rendering ----------
+  function renderAdmin(){
+    renderToday();
+    renderWorkerList();
+    renderFilterOptions();
+    renderLog();
+  }
+
+  function renderToday(){
+    var el = document.getElementById("todayCard");
+    if(state.workers.length === 0){
+      el.innerHTML = '<div class="empty-state">No workers added yet.</div>';
+      return;
+    }
+    var html = "";
+    state.workers.forEach(function(w){
+      var status = lastStatusFor(w.id);
+      html += '<div class="status-row"><span>' + escapeHtml(w.name) + '</span>' +
+        '<span class="status-badge ' + status + '">' + (status === "in" ? "Clocked in" : "Clocked out") + '</span></div>';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderWorkerList(){
+    var el = document.getElementById("workerList");
+    if(state.workers.length === 0){
+      el.innerHTML = '<div class="empty-state">No workers yet — add one below.</div>';
+      return;
+    }
+    var html = "";
+    state.workers.forEach(function(w){
+      html += '<div class="worker-list-row"><span>' + escapeHtml(w.name) +
+        ' <span class="worker-meta">PIN ' + escapeHtml(w.pin) + '</span></span>' +
+        '<button class="btn danger small" data-remove="' + w.id + '">Remove</button></div>';
+    });
+    el.innerHTML = html;
+    Array.prototype.forEach.call(el.querySelectorAll("[data-remove]"), function(btn){
+      btn.addEventListener("click", function(){ removeWorker(btn.getAttribute("data-remove")); });
+    });
+  }
+
+  function renderFilterOptions(){
+    var sel = document.getElementById("filterWorker");
+    var current = sel.value;
+    sel.innerHTML = '<option value="">All workers</option>';
+    state.workers.forEach(function(w){
+      var opt = document.createElement("option");
+      opt.value = w.id; opt.textContent = w.name;
+      sel.appendChild(opt);
+    });
+    sel.value = current;
+  }
+
+  function workerName(id){
+    var w = state.workers.find(function(w){ return w.id === id; });
+    return w ? w.name : "(removed worker)";
+  }
+
+  function renderLog(){
+    var body = document.getElementById("logBody");
+    var empty = document.getElementById("logEmpty");
+    var filterWorker = document.getElementById("filterWorker").value;
+    var filterDate = document.getElementById("filterDate").value;
+
+    var rows = state.logs.slice().reverse().filter(function(l){
+      if(filterWorker && l.workerId !== filterWorker) return false;
+      if(filterDate){
+        var d = new Date(l.ts);
+        var iso = d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
+        if(iso !== filterDate) return false;
+      }
+      return true;
+    });
+
+    if(rows.length === 0){
+      body.innerHTML = "";
+      empty.classList.remove("hidden");
+      return;
+    }
+    empty.classList.add("hidden");
+    body.innerHTML = rows.map(function(l){
+      var d = new Date(l.ts);
+      return "<tr><td>" + escapeHtml(workerName(l.workerId)) + "</td>" +
+        "<td class='type-" + l.type + "'>" + (l.type === "in" ? "IN" : "OUT") + "</td>" +
+        "<td>" + d.toLocaleDateString() + "</td>" +
+        "<td>" + d.toLocaleTimeString() + "</td></tr>";
+    }).join("");
+  }
+
+  document.getElementById("filterWorker").addEventListener("change", renderLog);
+  document.getElementById("filterDate").addEventListener("change", renderLog);
+  document.getElementById("clearFilterBtn").addEventListener("click", function(){
+    document.getElementById("filterWorker").value = "";
+    document.getElementById("filterDate").value = "";
+    renderLog();
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", function(){
+    var rows = [["Worker","Type","Date","Time","ISO Timestamp"]];
+    state.logs.forEach(function(l){
+      var d = new Date(l.ts);
+      rows.push([workerName(l.workerId), l.type, d.toLocaleDateString(), d.toLocaleTimeString(), l.ts]);
+    });
+    var csv = rows.map(function(r){
+      return r.map(function(cell){
+        var s = String(cell).replace(/"/g,'""');
+        return /[",\n]/.test(s) ? '"' + s + '"' : s;
+      }).join(",");
+    }).join("\n");
+    var blob = new Blob([csv], { type: "text/csv" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "punch-log-" + new Date().toISOString().slice(0,10) + ".csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  // init
+  renderPinDots();
+  showKiosk();
+})();
+</script>
+
+</body>
+</html>
